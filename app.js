@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 "use strict";
 const $=id=>document.getElementById(id);
-const {colors,history:points}=window.snapshots;
+const {colors,history:surveys,reviews=[]}=window.snapshots;
+const points=[...surveys,...reviews];
 const keys=Object.keys(colors);
 const palette=Object.values(colors).map(s=>s.slice(1).match(/../g).map(v=>parseInt(v,16)));
 const canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
@@ -21,7 +22,7 @@ function options(key){
   f.disabled=!rows.length;
 }
 function titleOf(s){
-  return s.date+" · "+s.stage+(s.preliminary?" / survey "+s.series:"");
+  return s.date+" · "+s.stage+(s.preliminary?" / survey "+s.series:s.batch?" / "+s.batch:"");
 }
 function show(i){
   snap=points[i];rows=snap.rows;
@@ -37,10 +38,22 @@ function show(i){
       tag("small",info.sections+" sections · "+info.imports+" imports from "+info.libraries+" libraries · "+info.packages+" package entries"));
   }
   put("scope",snap.preliminary?fmt(rows.length)+" candidates · "+fmt(snap.total.instructions)+" instructions · "+fmt(snap.total.bytes)+" bytes. Boundaries are preliminary. Uniform color means every candidate is unclassified.":"");
+  $("review").hidden=!snap.checks;
+  put("buildState","Game compilation, linking and runtime are unverified.");
+  if(snap.checks){
+    const c=snap.checks, compiled=rows.filter(r=>r.compiled);
+    put("summary","Source recovery · Survey "+snap.series+" provides the denominator for this batch. The total number of game functions is unknown.");
+    put("scope",fmt(rows.length)+" candidates · "+fmt(snap.total.instructions)+" instructions · "+fmt(snap.total.bytes)+" bytes. Gray areas still await classification.");
+    put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
+    put("outcome",fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
+      (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in signaling NaN handling.":""));
+    put("buildState","An isolated x86 test program was linked. Full game linking and runtime remain unverified.");
+    put("verification","Each function has one status. Tested equivalent excludes byte-exact matches. Experimental coverage is limited to the tested inputs and floating-point settings.");
+  }
   $("empty").firstElementChild.textContent=info?"Awaiting a function inventory":"Awaiting a verified executable";
   for(const id of ["numbers","legend","trend","groups","dependencies","remaining","detail"])put(id,"");
   for(const [key,label] of [["MATCH","Byte-exact"],["PROVEN_EQUIVALENT","Proven equivalent"],["TESTED_EQUIVALENT","Tested equivalent"],["COMPILABLE","Compilable source"]]){
-    const box=tag("div",label);box.append(tag("b",rate(snap.counts[key],rows.length)),tag("small",fmt(snap.counts[key])+" / "+fmt(snap.total.functions)+(snap.preliminary?" candidates":" functions")));$("numbers").append(box);
+    const box=tag("div",label);box.append(tag("b",rate(snap.counts[key],rows.length)),tag("small",fmt(snap.counts[key])+" / "+fmt(snap.total.functions)+(snap.preliminary||snap.checks?" candidates":" functions")));$("numbers").append(box);
   }
   for(const k of keys){
     const part=rows.filter(r=>r.status===k);
@@ -72,7 +85,7 @@ function show(i){
       line("remaining",s.date,fmt(s.total.instructions-s.matched.instructions)+" instructions outside MATCH");
     }
   }
-  if(snap.preliminary)put("remaining",fmt(snap.total.instructions)+" catalogued instructions outside MATCH. The full workload is unknown.");
+  if(snap.preliminary||snap.checks)put("remaining",fmt(snap.total.instructions)+" catalogued instructions outside MATCH. The full workload is unknown.");
   if(!rows.length)put("remaining","The remaining volume depends on the first verified inventory.");
   map=rows.length?hilbertLayout(rows.map(r=>r.instructions),keys.length+1):null;
   canvas.hidden=!map;$("empty").hidden=!!map;
@@ -80,10 +93,12 @@ function show(i){
   for(const k of ["plus","minus","reset","query"])$(k).disabled=!map;
   reset();
 }
+let compiledOnly=false;
 function paint(){
+  $("reviewed").textContent=compiledOnly?"Show all functions":"Explore compiled functions ↓";
   const q=$("query").value.trim().toLowerCase();visible=[];page=0;
   const indices=rows.map((r,i)=>{
-    if(filters.every(k=>!$(k).value||$(k).value===r[k])&&[r.name,r.va||""].some(s=>s.toLowerCase().includes(q))){
+    if((!compiledOnly||r.compiled)&&filters.every(k=>!$(k).value||$(k).value===r[k])&&[r.name,r.va||""].some(s=>s.toLowerCase().includes(q))){
       visible.push(i);return keys.indexOf(r.status);
     }
     return keys.length;
@@ -127,7 +142,7 @@ function list(){
   $("prev").disabled=!page;$("next").disabled=(page+1)*20>=visible.length;
 }
 function scale(z){zoom=Math.max(1,Math.min(16,z));canvas.style.width=zoom*100+"%"}
-function reset(){scale(1);$("query").value="";filters.forEach(k=>$(k).value="");put("detail","");paint()}
+function reset(){compiledOnly=false;scale(1);$("query").value="";filters.forEach(k=>$(k).value="");put("detail","");paint()}
 function inspect(e){
   const rect=canvas.getBoundingClientRect();
   const i=map.pick(Math.floor(512*(e.clientX-rect.left)/rect.width),Math.floor(512*(e.clientY-rect.top)/rect.height));
@@ -144,6 +159,12 @@ canvas.onclick=e=>{
 };
 $("prev").onclick=()=>{page--;list()};$("next").onclick=()=>{page++;list()};
 $("reset").onclick=reset;$("plus").onclick=()=>scale(zoom*2);$("minus").onclick=()=>scale(zoom/2);
+$("reviewed").onclick=()=>{
+  const activate=!compiledOnly;
+  reset();
+  if(activate){compiledOnly=true;paint()}
+  $("functions").scrollIntoView();
+};
 for(const key of [...filters,"query"])$(key).oninput=paint;
 $("time").max=points.length-1;$("time").disabled=$("play").disabled=points.length<2;
 function pause(){clearInterval(timer);timer=null;put("play","Play")}

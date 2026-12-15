@@ -47,6 +47,9 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B07"){
+      put("outcome",$("outcome").textContent+" A test callback changed the list during traversal. Game callbacks remain unverified.");
+    }
     if(["B05","B06"].includes(snap.batch)){
       const previous=surveys.find(s=>s.series===snap.series-1);
       const added=snap.total.functions-previous.total.functions;

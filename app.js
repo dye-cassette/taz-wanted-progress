@@ -45,7 +45,7 @@ function show(i){
     put("summary","Source recovery · Survey "+snap.series+" provides the denominator for this batch. The total number of game functions is unknown.");
     put("scope",fmt(rows.length)+" candidates · "+fmt(snap.total.instructions)+" instructions · "+fmt(snap.total.bytes)+" bytes. Gray areas still await classification.");
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
-    put("outcome",fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
+    put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in signaling NaN handling.":""));
     put("buildState","An isolated x86 test program was linked. Full game linking and runtime remain unverified.");
     put("verification","Each function has one status. Tested equivalent excludes byte-exact matches. Experimental coverage is limited to the tested inputs and floating-point settings.");

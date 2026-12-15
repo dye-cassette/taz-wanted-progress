@@ -52,6 +52,9 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B16"){
+      put("outcome",snap.batch+" · "+fmt(c.cases)+" distinct output layouts passed. All 16 combinations of requested outputs preserve the order of reads and writes, including shared destinations. The check covers valid memory in a single thread and excludes unused return registers.");
+    }
     if(snap.batch==="B15"){
       put("outcome",snap.batch+" · "+fmt(c.cases)+" unique input pairs passed at three precision settings. Each pair counts once. The comparison covers values, caller-visible branches and argument storage. It excludes unmasked exceptions and other status flags.");
     }

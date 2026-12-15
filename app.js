@@ -20,13 +20,27 @@ function options(key){
   for(const v of new Set(rows.map(r=>r[key])))f.add(new Option(v,v));
   f.disabled=!rows.length;
 }
+function titleOf(s){
+  return s.date+" · "+s.stage+(s.preliminary?" / survey "+s.series:"");
+}
 function show(i){
   snap=points[i];rows=snap.rows;
-  $("time").value=i;put("date",snap.date);put("stamp",snap.date+" · "+snap.stage);
+  $("time").value=i;put("date",titleOf(snap));put("stamp",titleOf(snap));
   put("summary",rows.length?"Coverage of inventoried functions only.":"Initial audit · The original PC executable has not been verified. A dash means no measurement is available.");
+  const info=snap.inspection;
+  $("inspection").hidden=!info;
+  put("inspection","");
+  put("verification",info?"Two independent reads agree on both module hashes. No second retail copy was available.":"Tool checks only. No game comparison available.");
+  if(info){
+    put("summary",snap.preliminary?"Preliminary inventory · Each survey has its own denominator. Percentages cover only the selected candidates.":"Owner-supplied PC disc inspected · Independent retail comparison unavailable.");
+    $("inspection").append(tag("b","Windows x86 · PE32 · Direct3D 8"),
+      tag("small",info.sections+" sections · "+info.imports+" imports from "+info.libraries+" libraries · "+info.packages+" package entries"));
+  }
+  put("scope",snap.preliminary?fmt(rows.length)+" candidates · "+fmt(snap.total.instructions)+" instructions · "+fmt(snap.total.bytes)+" bytes. Boundaries are preliminary. Uniform color means every candidate is unclassified.":"");
+  $("empty").firstElementChild.textContent=info?"Awaiting a function inventory":"Awaiting a verified executable";
   for(const id of ["numbers","legend","trend","groups","dependencies","remaining","detail"])put(id,"");
   for(const [key,label] of [["MATCH","Byte-exact"],["PROVEN_EQUIVALENT","Proven equivalent"],["TESTED_EQUIVALENT","Tested equivalent"],["COMPILABLE","Compilable source"]]){
-    const box=tag("div",label);box.append(tag("b",rate(snap.counts[key],rows.length)),tag("small",fmt(snap.counts[key])+" / "+fmt(snap.total.functions)+" functions"));$("numbers").append(box);
+    const box=tag("div",label);box.append(tag("b",rate(snap.counts[key],rows.length)),tag("small",fmt(snap.counts[key])+" / "+fmt(snap.total.functions)+(snap.preliminary?" candidates":" functions")));$("numbers").append(box);
   }
   for(const k of keys){
     const part=rows.filter(r=>r.status===k);
@@ -42,15 +56,23 @@ function show(i){
   }
   if(!rows.length)put("groups","No modules have been verified.");
   if(!snap.edges.length)put("dependencies","No confirmed engine dependencies.");
+  if(info){
+    put("dependencies","Static import relationships · runtime not tested");
+    for(const group of ["Graphics · Direct3D 8","Input · DirectInput 8","Audio · DirectSound","Video · Bink"])line("dependencies","PC executable →",group);
+    const context=tag("p",info.paths+" source path references across "+info.groups+" engine folders. Module boundaries are unverified.");
+    if(!rows.length)put("groups","");
+    $("groups").prepend(context);
+  }
   for(const [a,b] of snap.edges)line("dependencies",a,"→ "+b);
   for(const s of points.slice(0,i+1)){
+    const l=line("trend",titleOf(s),s.total.functions?fmt(s.total.functions)+" candidates · "+fmt(s.total.instructions)+" instructions · "+rate(s.counts.MATCH,s.total.functions)+" matched":s.inspection?"PC media inspected":"Audit · baseline pending");
     if(s.series!==snap.series&&s.series!==null)continue;
-    const l=line("trend",s.date+" · "+s.stage,s.total.functions?rate(s.counts.MATCH,s.total.functions)+" matched":"Audit · baseline pending");
     if(s.total.functions){
       const bar=tag("progress","");bar.max=s.total.functions;bar.value=s.counts.MATCH;l.append(bar);
       line("remaining",s.date,fmt(s.total.instructions-s.matched.instructions)+" instructions outside MATCH");
     }
   }
+  if(snap.preliminary)put("remaining",fmt(snap.total.instructions)+" catalogued instructions outside MATCH. The full workload is unknown.");
   if(!rows.length)put("remaining","The remaining volume depends on the first verified inventory.");
   map=rows.length?hilbertLayout(rows.map(r=>r.instructions),keys.length+1):null;
   canvas.hidden=!map;$("empty").hidden=!!map;
@@ -66,18 +88,33 @@ function paint(){
     }
     return keys.length;
   });
-  if(map){
-    const image=ctx.createImageData(512,512);
-    map.paint(indices,[...palette,[19,22,25]],image);ctx.putImageData(image,0,0);
-  }
+  pinned=hover=-1;put('detail','');activeIndices=indices;
+  draw();
   list();
+}
+let activeIndices;
+function draw(){
+  if(!map)return;
+  const image=ctx.createImageData(512,512);
+  map.paint(activeIndices,[...palette,[19,22,25]],image);frame=image;ctx.putImageData(image,0,0);
 }
 function describe(i){
   const r=rows[i];if(!r)return;
   put("detail",[r.va,r.name,r.module,r.subsystem,r.status,r.instructions+" instructions",r.bytes+" bytes"].filter(Boolean).join(" · "));
 }
+let frame,pinned=-1,hover=-1;
+function highlight(i){
+  if(!map || !frame)return;
+  ctx.putImageData(frame,0,0);
+  if(i<0)return;
+  const [x,y]=map.center(i);
+  ctx.fillStyle="#f4bd65";
+  map.region(i,(cx,cy)=>ctx.fillRect(cx,cy,1,1));
+  ctx.strokeStyle="#fff";ctx.strokeRect(x-3.5,y-3.5,7,7);
+}
 function select(i){
-  describe(i);const [x,y]=map.center(i);const port=$("viewport");
+  pinned=i;highlight(i);describe(i);
+  const [x,y]=map.center(i);const port=$("viewport");
   $("binary").scrollIntoView();port.scrollTo((x+.5)*canvas.clientWidth/512-port.clientWidth/2,(y+.5)*canvas.clientHeight/512-port.clientHeight/2);
 }
 function list(){
@@ -93,9 +130,18 @@ function scale(z){zoom=Math.max(1,Math.min(16,z));canvas.style.width=zoom*100+"%
 function reset(){scale(1);$("query").value="";filters.forEach(k=>$(k).value="");put("detail","");paint()}
 function inspect(e){
   const rect=canvas.getBoundingClientRect();
-  describe(map.pick(Math.floor(512*(e.clientX-rect.left)/rect.width),Math.floor(512*(e.clientY-rect.top)/rect.height)));
+  const i=map.pick(Math.floor(512*(e.clientX-rect.left)/rect.width),Math.floor(512*(e.clientY-rect.top)/rect.height));
+  if(i!==hover && i>=0){
+    hover=i;highlight(i);describe(i);
+  }
 }
-canvas.onpointermove=canvas.onclick=inspect;
+canvas.onpointermove=inspect;
+canvas.onpointerleave=()=>{hover=-1;highlight(pinned);if(pinned>=0)describe(pinned);else put("detail","")};
+canvas.onclick=e=>{
+  const rect=canvas.getBoundingClientRect();
+  const i=map.pick(Math.floor(512*(e.clientX-rect.left)/rect.width),Math.floor(512*(e.clientY-rect.top)/rect.height));
+  if(i>=0)select(i);
+};
 $("prev").onclick=()=>{page--;list()};$("next").onclick=()=>{page++;list()};
 $("reset").onclick=reset;$("plus").onclick=()=>scale(zoom*2);$("minus").onclick=()=>scale(zoom/2);
 for(const key of [...filters,"query"])$(key).oninput=paint;

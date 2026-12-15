@@ -47,8 +47,10 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
-    if(snap.batch==="B05"){
-      put("summary","Survey 5 added seven candidates. The 20 previously reviewed functions kept their status. The total number of game functions remains unknown.");
+    if(["B05","B06"].includes(snap.batch)){
+      const previous=surveys.find(s=>s.series===snap.series-1);
+      const added=snap.total.functions-previous.total.functions;
+      put("summary","Survey "+snap.series+" added "+fmt(added)+" candidates. The "+fmt(compiled.length)+" previously reviewed functions kept their status. The total number of game functions remains unknown.");
       put("outcome","Rechecked "+fmt(c.cases)+" comparisons across four earlier groups. No differences in the same emulator. A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.");
     }
     put("buildState","An isolated x86 test program was linked. Full game linking and runtime remain unverified.");

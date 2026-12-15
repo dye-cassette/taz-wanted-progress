@@ -52,6 +52,9 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B18"){
+      put("outcome",snap.batch+" · "+fmt(c.cases)+" distinct clock sequences passed at three precision settings. Tests cover initialization, state changes and diagnostic arguments. They stop at the logging boundary. Missing samples and stalled counters are outside the total.");
+    }
     if(snap.batch==="B17"){
       put("outcome",snap.batch+" · "+fmt(c.cases)+" distinct inputs passed at three precision settings. Tests compare the register result and the value saved by callers, including a lookup when the supplied height is zero. They exclude exception flags and unused argument copies.");
     }

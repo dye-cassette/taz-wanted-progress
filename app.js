@@ -52,6 +52,9 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B13"){
+      put("outcome",snap.batch+" · "+fmt(c.cases)+" comparisons passed with identical clock samples. If a clock returns without writing a sample, the rebuilt routine returns zero. The original can return previous buffer contents. Results differed in 63 of 64 such trials, excluded from the total.");
+    }
     if(snap.batch==="B11"){
       put("outcome",snap.batch+" · "+fmt(c.cases)+" comparisons passed under exclusive access. A read of the unchanged index is omitted on successful removal. A function with two relocated addresses remains outside the byte-exact count.");
     }

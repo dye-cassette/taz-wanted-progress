@@ -46,7 +46,7 @@ function show(i){
     put("scope",fmt(rows.length)+" candidates · "+fmt(snap.total.instructions)+" instructions · "+fmt(snap.total.bytes)+" bytes. Gray areas still await classification.");
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
-      (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in signaling NaN handling.":""));
+      (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
     put("buildState","An isolated x86 test program was linked. Full game linking and runtime remain unverified.");
     put("verification","Each function has one status. Tested equivalent excludes byte-exact matches. Experimental coverage is limited to the tested inputs and floating-point settings.");
   }
@@ -85,7 +85,7 @@ function show(i){
       line("remaining",s.date,fmt(s.total.instructions-s.matched.instructions)+" instructions outside MATCH");
     }
   }
-  if(snap.preliminary||snap.checks)put("remaining",fmt(snap.total.instructions)+" catalogued instructions outside MATCH. The full workload is unknown.");
+  if(snap.preliminary||snap.checks)put("remaining",fmt(snap.total.instructions-snap.matched.instructions)+" catalogued instructions outside MATCH. The full workload is unknown.");
   if(!rows.length)put("remaining","The remaining volume depends on the first verified inventory.");
   map=rows.length?hilbertLayout(rows.map(r=>r.instructions),keys.length+1):null;
   canvas.hidden=!map;$("empty").hidden=!!map;

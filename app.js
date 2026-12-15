@@ -9,7 +9,12 @@ const canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
 const filters=["status","module","subsystem"];
 let snap,rows,map,visible,page,zoom=1,timer;
 const fmt=n=>n==null?"—":n.toLocaleString("en-US");
-const rate=(n,t)=>t?(100*n/t).toFixed(2)+"%":"—";
+const rate=(n,t)=>{
+  if(!t)return "—";
+  const percent=100*n/t;
+  if(percent>0&&percent<0.0001)return "<0.0001%";
+  return percent.toFixed(percent>0&&percent<0.01?4:2)+"%";
+};
 const put=(id,value)=>$(id).textContent=value;
 function tag(type,value){const el=document.createElement(type);el.textContent=value;return el}
 function line(id,left,right){
@@ -47,6 +52,9 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B10"){
+      put("outcome",snap.batch+" · "+fmt(c.cases)+" comparisons of return values and writes passed. The first byte-exact function covers 4 instructions and 11 bytes. One list operation skipped repeated reads in 678 of 756 cases. Its tests assume exclusive access.");
+    }
     if(snap.batch==="B07"){
       put("outcome",$("outcome").textContent+" A test callback changed the list during traversal. Game callbacks remain unverified.");
     }

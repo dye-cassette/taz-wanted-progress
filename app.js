@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const {colors,history:surveys,reviews=[]}=window.snapshots;
-const points=[...surveys,...reviews];
+const points=surveys.flatMap(s=>[s,...reviews.filter(r=>r.series===s.series)]);
 const keys=Object.keys(colors);
 const palette=Object.values(colors).map(s=>s.slice(1).match(/../g).map(v=>parseInt(v,16)));
 const canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
@@ -47,6 +47,10 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B05"){
+      put("summary","Survey 5 added seven candidates. The 20 previously reviewed functions kept their status. The total number of game functions remains unknown.");
+      put("outcome","Rechecked "+fmt(c.cases)+" comparisons across four earlier groups. No differences in the same emulator. A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.");
+    }
     put("buildState","An isolated x86 test program was linked. Full game linking and runtime remain unverified.");
     put("verification","Each function has one status. Tested equivalent excludes byte-exact matches. Experimental coverage is limited to the tested inputs and floating-point settings.");
   }

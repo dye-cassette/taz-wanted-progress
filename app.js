@@ -52,6 +52,9 @@ function show(i){
     put("recovered",fmt(compiled.length)+" compiled functions · "+fmt(compiled.reduce((s,r)=>s+r.instructions,0))+" original instructions · "+fmt(compiled.reduce((s,r)=>s+r.bytes,0))+" original bytes");
     put("outcome",snap.batch+" · "+fmt(c.cases)+" differential comparisons across "+fmt(c.functions)+" functions · "+fmt(c.differences)+" differences in the same emulator."+
       (c.platform?" A separate hardware comparison found "+fmt(c.platform)+" differences in NaN handling.":""));
+    if(snap.batch==="B19"){
+      put("outcome",snap.batch+" · "+fmt(c.cases)+" comparisons passed with simulated system calls. Both return rules were also checked across the full 32-bit range. The input object must be separate from the temporary stack. Resource ownership and waiting time are outside this check.");
+    }
     if(snap.batch==="B18"){
       put("outcome",snap.batch+" · "+fmt(c.cases)+" distinct clock sequences passed at three precision settings. Tests cover initialization, state changes and diagnostic arguments. They stop at the logging boundary. Missing samples and stalled counters are outside the total.");
     }
